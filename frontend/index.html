@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,6 +15,7 @@
             <a href="#">Home</a>
             <a href="#profile-section">Profile</a>
             <a href="#tracker-section">Application Tracker</a>
+            <button type="button" id="logoutBtn" hidden>Logout</button>
         </nav>
     </header>
 
@@ -26,99 +28,125 @@
             </p>
         </section>
 
-        <section class="upload-section" id="profile-section">
-            <h2>Get Started</h2>
-            <p>Upload your resume to create your personal profile.</p>
+        <section id="auth-section" class="upload-section">
+            <h2 id="authHeading">Welcome to FormPilotAI</h2>
+            <p id="authDescription">Sign in or create an account to get started.</p>
 
-            <div class="upload-box">
-                <div class="upload-icon">↑</div>
-                <h3>Upload Your Resume</h3>
-                <p>Choose a PDF file from your device</p>
-                <input type="file" id="resume" accept=".pdf">
-                <p class="file-info">Supported format: PDF</p>
+            <div class="application-form">
+                <form id="authForm">
+                    <label for="authEmail">Email Address</label>
+                    <input type="email" id="authEmail" placeholder="Enter your email" required>
+
+                    <label for="authPassword">Password</label>
+                    <input type="password" id="authPassword" placeholder="At least 8 characters" minlength="8" required>
+
+                    <button type="submit" id="authSubmitBtn">Login</button>
+                </form>
+
+                <p id="authMessage"></p>
+
+                <p>
+                    <span id="authToggleText">Don't have an account?</span>
+                    <button type="button" id="authToggleBtn" class="secondary-btn">Sign Up</button>
+                </p>
             </div>
-
-            <button id="uploadBtn">Upload & Continue</button>
-            <div id="result"></div>
         </section>
 
-        <section class="tracker-section" id="tracker-section">
-            <div class="tracker-heading">
-                <h2>Application Tracker</h2>
-                <p>Keep track of your internship and placement applications.</p>
-            </div>
+        <div id="app-content" hidden>
+            <section class="upload-section" id="profile-section">
+                <h2>Get Started</h2>
+                <p>Upload your resume to create your personal profile.</p>
 
-            <div class="tracker-stats">
-                <div class="stat-card">
-                    <h3 id="totalCount">0</h3>
-                    <p>Total Applications</p>
+                <div class="upload-box">
+                    <div class="upload-icon">↑</div>
+                    <h3>Upload Your Resume</h3>
+                    <p>Choose a PDF file from your device</p>
+                    <input type="file" id="resume" accept=".pdf">
+                    <p class="file-info">Supported format: PDF</p>
                 </div>
-                <div class="stat-card">
-                    <h3 id="appliedCount">0</h3>
-                    <p>Applied</p>
+
+                <button id="uploadBtn">Upload & Continue</button>
+                <div id="result"></div>
+            </section>
+
+            <section class="tracker-section" id="tracker-section">
+                <div class="tracker-heading">
+                    <h2>Application Tracker</h2>
+                    <p>Keep track of your internship and placement applications.</p>
                 </div>
-                <div class="stat-card">
-                    <h3 id="pendingCount">0</h3>
-                    <p>Pending</p>
+
+                <div class="tracker-stats">
+                    <div class="stat-card">
+                        <h3 id="totalCount">0</h3>
+                        <p>Total Applications</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="appliedCount">0</h3>
+                        <p>Applied</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="pendingCount">0</h3>
+                        <p>Pending</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="completedCount">0</h3>
+                        <p>Completed</p>
+                    </div>
                 </div>
-                <div class="stat-card">
-                    <h3 id="completedCount">0</h3>
-                    <p>Completed</p>
-                </div>
-            </div>
 
-            <div class="tracker-content">
-                <div class="application-form">
-                    <h3 id="formHeading">Add New Application</h3>
+                <div class="tracker-content">
+                    <div class="application-form">
+                        <h3 id="formHeading">Add New Application</h3>
 
-                    <form id="applicationForm">
-                        <label for="companyName">Company Name</label>
-                        <input type="text" id="companyName" placeholder="e.g. Google" required>
+                        <form id="applicationForm">
+                            <label for="companyName">Company Name</label>
+                            <input type="text" id="companyName" placeholder="e.g. Google" required>
 
-                        <label for="jobRole">Job Role</label>
-                        <input type="text" id="jobRole" placeholder="e.g. Software Engineer Intern" required>
+                            <label for="jobRole">Job Role</label>
+                            <input type="text" id="jobRole" placeholder="e.g. Software Engineer Intern" required>
 
-                        <label for="applicationLink">Application Link</label>
-                        <input type="url" id="applicationLink" placeholder="https://example.com">
+                            <label for="applicationLink">Application Link</label>
+                            <input type="url" id="applicationLink" placeholder="https://example.com">
 
-                        <label for="applicationStatus">Application Status</label>
-                        <select id="applicationStatus">
-                            <option value="Pending">Pending</option>
-                            <option value="Applied">Applied</option>
-                            <option value="Completed">Completed</option>
-                        </select>
+                            <label for="applicationStatus">Application Status</label>
+                            <select id="applicationStatus">
+                                <option value="Pending">Pending</option>
+                                <option value="Applied">Applied</option>
+                                <option value="Completed">Completed</option>
+                            </select>
 
-                        <label for="appliedDate">Application Date</label>
-                        <input type="date" id="appliedDate">
+                            <label for="appliedDate">Application Date</label>
+                            <input type="date" id="appliedDate">
 
-                        <label for="applicationNotes">Notes</label>
-                        <textarea id="applicationNotes" rows="3" placeholder="Add any notes..."></textarea>
+                            <label for="applicationNotes">Notes</label>
+                            <textarea id="applicationNotes" rows="3" placeholder="Add any notes..."></textarea>
 
-                        <div class="form-buttons">
-                            <button type="submit" id="saveApplicationBtn">Save Application</button>
-                            <button type="button" id="cancelEditBtn" class="secondary-btn" hidden>
-                                Cancel
+                            <div class="form-buttons">
+                                <button type="submit" id="saveApplicationBtn">Save Application</button>
+                                <button type="button" id="cancelEditBtn" class="secondary-btn" hidden>
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+
+                        <p id="trackerMessage"></p>
+                    </div>
+
+                    <div class="applications-list">
+                        <div class="list-heading">
+                            <h3>Your Applications</h3>
+                            <button type="button" id="refreshApplicationsBtn" class="secondary-btn">
+                                Refresh
                             </button>
                         </div>
-                    </form>
 
-                    <p id="trackerMessage"></p>
-                </div>
-
-                <div class="applications-list">
-                    <div class="list-heading">
-                        <h3>Your Applications</h3>
-                        <button type="button" id="refreshApplicationsBtn" class="secondary-btn">
-                            Refresh
-                        </button>
-                    </div>
-
-                    <div id="applicationsContainer">
-                        <p class="empty-message">Loading applications...</p>
+                        <div id="applicationsContainer">
+                            <p class="empty-message">Loading applications...</p>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
     </main>
 
     <footer>

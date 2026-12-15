@@ -1,13 +1,147 @@
 
-const API_URL = "https://formpilotai-p6wj.onrender.com";
+const API_URL = "https://formpilotai-backend.onrender.com";
+
+// ---------------- AUTHENTICATION ----------------
+
+const authSection = document.getElementById("auth-section");
+const authForm = document.getElementById("authForm");
+const authHeading = document.getElementById("authHeading");
+const authDescription = document.getElementById("authDescription");
+const authEmail = document.getElementById("authEmail");
+const authPassword = document.getElementById("authPassword");
+const authSubmitBtn = document.getElementById("authSubmitBtn");
+const authMessage = document.getElementById("authMessage");
+const authToggleBtn = document.getElementById("authToggleBtn");
+const authToggleText = document.getElementById("authToggleText");
+const logoutBtn = document.getElementById("logoutBtn");
+const appContent = document.getElementById("app-content");
+
+let isSignupMode = false;
+let editableProfile = {};
+let currentProfileId = null;
+let editingApplicationId = null;
+
+function getToken() {
+    return localStorage.getItem("formpilot_token");
+}
+
+function showAuthMessage(message, color = "red") {
+    authMessage.textContent = message;
+    authMessage.style.color = color;
+}
+
+async function authenticatedFetch(url, options = {}) {
+    const headers = {
+        ...(options.headers || {}),
+        Authorization: `Bearer ${getToken()}`
+    };
+
+    return fetch(url, { ...options, headers });
+}
+
+function setAuthenticated(isAuthenticated) {
+    authSection.hidden = isAuthenticated;
+    appContent.hidden = !isAuthenticated;
+    logoutBtn.hidden = !isAuthenticated;
+
+    if (isAuthenticated) {
+        loadExistingProfileId();
+        loadApplications();
+    }
+}
+
+authToggleBtn.type = "button";
+logoutBtn.type = "button";
+
+authToggleBtn.addEventListener("click", () => {
+    isSignupMode = !isSignupMode;
+
+    authHeading.textContent = isSignupMode
+        ? "Create Your Account"
+        : "Welcome to FormPilotAI";
+
+    authDescription.textContent = isSignupMode
+        ? "Sign up to create your personal profile."
+        : "Log in to access your profile and applications.";
+
+    authSubmitBtn.textContent = isSignupMode ? "Sign Up" : "Login";
+
+    authToggleText.textContent = isSignupMode
+        ? "Already have an account?"
+        : "Don't have an account?";
+
+    authToggleBtn.textContent = isSignupMode ? "Login" : "Sign Up";
+
+    authPassword.value = "";
+    showAuthMessage("");
+});
+
+authForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const email = authEmail.value.trim().toLowerCase();
+    const password = authPassword.value;
+
+    if (isSignupMode && password.length < 8) {
+        showAuthMessage("Password must contain at least 8 characters.");
+        return;
+    }
+
+    authSubmitBtn.disabled = true;
+    authSubmitBtn.textContent = "Please wait...";
+    showAuthMessage("");
+
+    try {
+        const endpoint = isSignupMode ? "/signup" : "/login";
+
+        const response = await fetch(`${API_URL}${endpoint}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Authentication failed.");
+        }
+
+        localStorage.setItem("formpilot_token", data.access_token);
+
+        authPassword.value = "";
+        setAuthenticated(true);
+
+    } catch (error) {
+        showAuthMessage(error.message);
+    } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = isSignupMode ? "Sign Up" : "Login";
+    }
+});
+
+logoutBtn.addEventListener("click", () => {
+    localStorage.removeItem("formpilot_token");
+
+    currentProfileId = null;
+    editingApplicationId = null;
+    editableProfile = {};
+
+    authForm.reset();
+    showAuthMessage("You have been logged out.", "green");
+
+    setAuthenticated(false);
+});
+
+
+// ---------------- PROFILE FEATURES ----------------
 
 const uploadBtn = document.getElementById("uploadBtn");
 const resumeInput = document.getElementById("resume");
 const resultDiv = document.getElementById("result");
 
-let editableProfile = {};
-let currentProfileId = null;
-let editingApplicationId = null;
+uploadBtn.type = "button";
 
 const profileFields = [
     { key: "name", label: "Full Name" },
@@ -26,21 +160,14 @@ const profileFields = [
     { key: "skills", label: "Skills" },
     { key: "projects", label: "Projects" },
     { key: "experience", label: "Work Experience" },
-    {
-        key: "positions_of_responsibility",
-        label: "Positions of Responsibility"
-    },
+    { key: "positions_of_responsibility", label: "Positions of Responsibility" },
     { key: "gender", label: "Gender" },
     { key: "user_type", label: "User Type" }
 ];
 
-
-// ---------------- PROFILE FEATURES ----------------
-
-// Retrieve existing profile ID without displaying saved details.
 async function loadExistingProfileId() {
     try {
-        const response = await fetch(`${API_URL}/profiles`);
+        const response = await authenticatedFetch(`${API_URL}/profiles`);
 
         if (!response.ok) {
             throw new Error("Could not retrieve existing profile.");
@@ -48,9 +175,9 @@ async function loadExistingProfileId() {
 
         const profiles = await response.json();
 
-        if (profiles.length > 0) {
-            currentProfileId = profiles[0].id;
-        }
+        currentProfileId = profiles.length > 0
+            ? profiles[0].id
+            : null;
 
     } catch (error) {
         console.error("Profile ID retrieval failed:", error);
@@ -58,8 +185,11 @@ async function loadExistingProfileId() {
 }
 
 
-// Upload resume
-uploadBtn.addEventListener("click", async () => {
+// ---------------- RESUME UPLOAD ----------------
+
+uploadBtn.addEventListener("click", async (event) => {
+    event.preventDefault();
+
     const file = resumeInput.files[0];
 
     if (!file) {
@@ -67,14 +197,20 @@ uploadBtn.addEventListener("click", async () => {
         return;
     }
 
-    const formData = new FormData();
-    formData.append("file", file);
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = "Uploading...";
 
     try {
-        const response = await fetch(`${API_URL}/upload-resume`, {
-            method: "POST",
-            body: formData
-        });
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await authenticatedFetch(
+            `${API_URL}/upload-resume`,
+            {
+                method: "POST",
+                body: formData
+            }
+        );
 
         const data = await response.json();
 
@@ -82,26 +218,23 @@ uploadBtn.addEventListener("click", async () => {
             throw new Error(data.detail || "Resume upload failed.");
         }
 
-        // Retrieve previously saved profile.
-        let existingProfile = null;
+        const savedResponse = await authenticatedFetch(`${API_URL}/profiles`);
 
-        const savedResponse = await fetch(`${API_URL}/profiles`);
-
-        if (savedResponse.ok) {
-            const profiles = await savedResponse.json();
-
-            existingProfile =
-                profiles.find(profile => profile.id === currentProfileId)
-                || profiles[0]
-                || null;
-
-            if (existingProfile) {
-                currentProfileId = existingProfile.id;
-            }
+        if (!savedResponse.ok) {
+            throw new Error("Could not retrieve your saved profile.");
         }
 
-        // Resume data takes priority.
-        // Saved profile data is used only when resume data is missing.
+        const profiles = await savedResponse.json();
+
+        const existingProfile =
+            profiles.find(profile =>
+                String(profile.id) === String(currentProfileId)
+            ) || profiles[0] || null;
+
+        if (existingProfile) {
+            currentProfileId = existingProfile.id;
+        }
+
         editableProfile = {};
 
         profileFields.forEach(field => {
@@ -112,23 +245,26 @@ uploadBtn.addEventListener("click", async () => {
                 extractedValue !== undefined &&
                 String(extractedValue).trim() !== "";
 
-            if (hasExtractedValue) {
-                editableProfile[field.key] = extractedValue;
-            } else {
-                editableProfile[field.key] =
-                    existingProfile?.[field.key] ?? "";
-            }
+            editableProfile[field.key] = hasExtractedValue
+                ? extractedValue
+                : (existingProfile?.[field.key] ?? "");
         });
 
         displayEditableProfile();
 
     } catch (error) {
+        console.error("Resume upload failed:", error);
         alert("Upload failed: " + error.message);
+
+    } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = "Upload & Continue";
     }
 });
 
 
-// Display editable profile after resume upload
+// ---------------- DISPLAY EDITABLE PROFILE ----------------
+
 function displayEditableProfile() {
     resultDiv.replaceChildren();
 
@@ -169,18 +305,36 @@ function displayEditableProfile() {
     });
 
     const saveButton = document.createElement("button");
+    saveButton.id = "saveProfileBtn";
+    saveButton.type = "button";
     saveButton.textContent = "Save Profile Changes";
+
     saveButton.addEventListener("click", saveProfile);
 
     resultDiv.appendChild(saveButton);
-}
+    resultDiv.hidden = false;
+});
 
 
-// Save or update profile
-async function saveProfile() {
+// ---------------- SAVE PROFILE ----------------
+
+async function saveProfile(event) {
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    const savedScrollPosition = window.scrollY;
+    const saveButton = document.getElementById("saveProfileBtn");
+
+    if (!saveButton) return;
+
     profileFields.forEach(field => {
-        editableProfile[field.key] =
-            document.getElementById(field.key).value.trim();
+        const input = document.getElementById(field.key);
+
+        if (input) {
+            editableProfile[field.key] = input.value.trim();
+        }
     });
 
     if (editableProfile.first_name || editableProfile.last_name) {
@@ -199,7 +353,10 @@ async function saveProfile() {
     const method = isUpdating ? "PUT" : "POST";
 
     try {
-        const response = await fetch(url, {
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+
+        const response = await authenticatedFetch(url, {
             method,
             headers: {
                 "Content-Type": "application/json"
@@ -225,11 +382,23 @@ async function saveProfile() {
             resultDiv.appendChild(message);
         }
 
-        message.textContent = data.message || "Profile saved successfully!";
+        message.textContent =
+            data.message || "Profile saved successfully!";
+
         message.style.color = "green";
+        resultDiv.hidden = false;
+
+        requestAnimationFrame(() => {
+            window.scrollTo(0, savedScrollPosition);
+        });
 
     } catch (error) {
+        console.error("Profile saving failed:", error);
         alert("Profile saving failed: " + error.message);
+
+    } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Save Profile Changes";
     }
 }
 
@@ -251,6 +420,8 @@ const formHeading = document.getElementById("formHeading");
 const saveApplicationBtn = document.getElementById("saveApplicationBtn");
 const cancelEditBtn = document.getElementById("cancelEditBtn");
 
+saveApplicationBtn.type = "submit";
+cancelEditBtn.type = "button";
 
 function getTodayDate() {
     const today = new Date();
@@ -262,12 +433,11 @@ function getTodayDate() {
     return `${year}-${month}-${day}`;
 }
 
-
 async function loadApplications() {
     applicationsContainer.textContent = "Loading applications...";
 
     try {
-        const response = await fetch(`${API_URL}/applications`);
+        const response = await authenticatedFetch(`${API_URL}/applications`);
 
         if (!response.ok) {
             throw new Error("Unable to retrieve applications.");
@@ -286,7 +456,6 @@ async function loadApplications() {
     }
 }
 
-
 function displayApplications(applications) {
     applicationsContainer.replaceChildren();
 
@@ -295,6 +464,7 @@ function displayApplications(applications) {
         emptyMessage.className = "empty-message";
         emptyMessage.textContent =
             "No applications added yet. Add your first application using the form.";
+
         applicationsContainer.appendChild(emptyMessage);
         return;
     }
@@ -311,8 +481,7 @@ function displayApplications(applications) {
         role.textContent = application.job_role;
 
         const status = document.createElement("span");
-        status.className =
-            `status status-${application.status.toLowerCase()}`;
+        status.className = `status status-${application.status.toLowerCase()}`;
         status.textContent = application.status;
 
         const details = document.createElement("div");
@@ -323,8 +492,7 @@ function displayApplications(applications) {
             `Application Date: ${application.applied_date || "Not specified"}`;
 
         const notes = document.createElement("p");
-        notes.textContent =
-            `Notes: ${application.notes || "None"}`;
+        notes.textContent = `Notes: ${application.notes || "None"}`;
 
         details.appendChild(date);
         details.appendChild(notes);
@@ -357,17 +525,15 @@ function displayApplications(applications) {
         actions.className = "application-actions";
 
         const editButton = document.createElement("button");
+        editButton.type = "button";
         editButton.textContent = "Edit";
-        editButton.addEventListener("click", () => {
-            editApplication(application);
-        });
+        editButton.addEventListener("click", () => editApplication(application));
 
         const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
         deleteButton.textContent = "Delete";
         deleteButton.className = "delete-btn";
-        deleteButton.addEventListener("click", () => {
-            deleteApplication(application.id);
-        });
+        deleteButton.addEventListener("click", () => deleteApplication(application.id));
 
         actions.appendChild(editButton);
         actions.appendChild(deleteButton);
@@ -382,10 +548,8 @@ function displayApplications(applications) {
     });
 }
 
-
 function updateStatistics(applications) {
-    document.getElementById("totalCount").textContent =
-        applications.length;
+    document.getElementById("totalCount").textContent = applications.length;
 
     document.getElementById("appliedCount").textContent =
         applications.filter(app => app.status === "Applied").length;
@@ -398,7 +562,8 @@ function updateStatistics(applications) {
 }
 
 
-// Add or update application
+// ---------------- ADD OR UPDATE APPLICATION ----------------
+
 applicationForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -420,7 +585,7 @@ applicationForm.addEventListener("submit", async (event) => {
     const method = isUpdating ? "PUT" : "POST";
 
     try {
-        const response = await fetch(url, {
+        const response = await authenticatedFetch(url, {
             method,
             headers: {
                 "Content-Type": "application/json"
@@ -447,7 +612,6 @@ applicationForm.addEventListener("submit", async (event) => {
     }
 });
 
-
 function editApplication(application) {
     editingApplicationId = application.id;
 
@@ -469,16 +633,13 @@ function editApplication(application) {
     });
 }
 
-
 async function deleteApplication(applicationId) {
-    const confirmed = confirm(
-        "Are you sure you want to delete this application?"
-    );
+    const confirmed = confirm("Are you sure you want to delete this application?");
 
     if (!confirmed) return;
 
     try {
-        const response = await fetch(
+        const response = await authenticatedFetch(
             `${API_URL}/applications/${applicationId}`,
             { method: "DELETE" }
         );
@@ -505,7 +666,6 @@ async function deleteApplication(applicationId) {
     }
 }
 
-
 function resetApplicationForm() {
     applicationForm.reset();
 
@@ -518,18 +678,15 @@ function resetApplicationForm() {
     cancelEditBtn.hidden = true;
 }
 
-
 function showTrackerMessage(message, color) {
     trackerMessage.textContent = message;
     trackerMessage.style.color = color;
 }
 
-
 cancelEditBtn.addEventListener("click", () => {
     resetApplicationForm();
     trackerMessage.textContent = "";
 });
-
 
 document.getElementById("refreshApplicationsBtn")
     .addEventListener("click", loadApplications);
@@ -539,6 +696,8 @@ document.getElementById("refreshApplicationsBtn")
 
 resetApplicationForm();
 
-loadExistingProfileId();
-
-loadApplications();
+if (getToken()) {
+    setAuthenticated(true);
+} else {
+    setAuthenticated(false);
+}
