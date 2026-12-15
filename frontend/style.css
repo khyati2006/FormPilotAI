@@ -1,0 +1,452 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f6fb;
+    color: #252b42;
+}
+
+/* Navigation */
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 8%;
+    background-color: white;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: bold;
+    color: #5146c8;
+}
+
+nav a {
+    text-decoration: none;
+    color: #252b42;
+    margin-left: 25px;
+    font-size: 15px;
+}
+
+/* Hero */
+
+.hero {
+    text-align: center;
+    padding: 80px 20px 45px;
+}
+
+.hero h1 {
+    font-size: 40px;
+    margin-bottom: 18px;
+}
+
+.hero p {
+    color: #687087;
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+/* Resume Upload */
+
+.upload-section {
+    text-align: center;
+    max-width: 650px;
+    margin: 20px auto 70px;
+    padding: 45px;
+    background-color: white;
+    border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(30, 35, 70, 0.06);
+}
+
+.upload-section h2 {
+    font-size: 25px;
+    margin-bottom: 12px;
+}
+
+.upload-section > p {
+    color: #687087;
+    margin-bottom: 30px;
+    font-size: 15px;
+}
+
+.upload-box {
+    border: 2px dashed #b8b2ed;
+    border-radius: 16px;
+    padding: 45px 25px;
+    background-color: #f8f7ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    transition: 0.3s ease;
+}
+
+.upload-box:hover {
+    border-color: #5146c8;
+    background-color: #f3f1ff;
+}
+
+.upload-icon {
+    width: 55px;
+    height: 55px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: #e9e6ff;
+    color: #5146c8;
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.upload-box h3 {
+    font-size: 20px;
+}
+
+.upload-box p {
+    color: #687087;
+    font-size: 14px;
+}
+
+.upload-box input {
+    margin-top: 12px;
+    max-width: 100%;
+}
+
+.file-info {
+    font-size: 12px !important;
+    color: #9298a8 !important;
+}
+
+/* Buttons */
+
+button {
+    padding: 13px 25px;
+    border: none;
+    border-radius: 8px;
+    background-color: #5146c8;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+button:hover {
+    background-color: #3930a5;
+}
+
+#uploadBtn {
+    margin-top: 25px;
+    padding: 14px 35px;
+    font-size: 16px;
+}
+
+/* Profile review */
+
+#result {
+    margin-top: 30px;
+    text-align: left;
+}
+
+#result h2,
+#result p {
+    margin-bottom: 15px;
+}
+
+#result label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: bold;
+}
+
+#result textarea {
+    padding: 10px;
+    border: 1px solid #d8dbea;
+    border-radius: 7px;
+    font-family: Arial, sans-serif;
+}
+
+/* Application Tracker */
+
+.tracker-section {
+    max-width: 1150px;
+    margin: 0 auto 80px;
+    padding: 40px;
+    background-color: white;
+    border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(30, 35, 70, 0.06);
+}
+
+.tracker-heading {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.tracker-heading h2 {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.tracker-heading p {
+    color: #687087;
+    font-size: 15px;
+}
+
+/* Statistics */
+
+.tracker-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 35px;
+}
+
+.stat-card {
+    padding: 22px 15px;
+    text-align: center;
+    background-color: #f8f7ff;
+    border: 1px solid #e9e6ff;
+    border-radius: 12px;
+}
+
+.stat-card h3 {
+    color: #5146c8;
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.stat-card p {
+    color: #687087;
+    font-size: 13px;
+}
+
+/* Tracker Layout */
+
+.tracker-content {
+    display: grid;
+    grid-template-columns: 0.9fr 1.4fr;
+    gap: 30px;
+    align-items: start;
+}
+
+.application-form,
+.applications-list {
+    padding: 25px;
+    border: 1px solid #e6e8f0;
+    border-radius: 12px;
+}
+
+.application-form h3,
+.applications-list h3 {
+    font-size: 19px;
+    margin-bottom: 22px;
+}
+
+.application-form label {
+    display: block;
+    margin: 15px 0 7px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.application-form input,
+.application-form select,
+.application-form textarea {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #d8dbea;
+    border-radius: 7px;
+    font-size: 14px;
+    font-family: Arial, sans-serif;
+    background-color: white;
+}
+
+.application-form input:focus,
+.application-form select:focus,
+.application-form textarea:focus {
+    outline: none;
+    border-color: #5146c8;
+}
+
+.application-form textarea {
+    resize: vertical;
+}
+
+.form-buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.form-buttons button {
+    margin-top: 20px;
+}
+
+.secondary-btn {
+    background-color: #e9e6ff;
+    color: #5146c8;
+}
+
+.secondary-btn:hover {
+    background-color: #dcd7ff;
+}
+
+#trackerMessage {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+/* Application List */
+
+.list-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.list-heading h3 {
+    margin-bottom: 0;
+}
+
+.list-heading button {
+    padding: 9px 15px;
+    font-size: 13px;
+}
+
+.application-card {
+    padding: 18px;
+    margin-bottom: 15px;
+    border: 1px solid #e6e8f0;
+    border-radius: 10px;
+    background-color: #fff;
+}
+
+.application-card h4 {
+    font-size: 17px;
+    margin-bottom: 6px;
+}
+
+.application-card .job-role {
+    color: #687087;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.application-details {
+    font-size: 13px;
+    color: #687087;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.application-details a {
+    color: #5146c8;
+    text-decoration: none;
+}
+
+.status {
+    display: inline-block;
+    padding: 5px 10px;
+    margin: 5px 0 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.status-applied {
+    background-color: #e5f3ff;
+    color: #1764a0;
+}
+
+.status-pending {
+    background-color: #fff2d8;
+    color: #986500;
+}
+
+.status-completed {
+    background-color: #e2f6e9;
+    color: #247343;
+}
+
+.application-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.application-actions button {
+    padding: 8px 13px;
+    font-size: 12px;
+}
+
+.delete-btn {
+    background-color: #ffe8e8;
+    color: #bd3030;
+}
+
+.delete-btn:hover {
+    background-color: #ffd4d4;
+}
+
+.empty-message {
+    text-align: center;
+    color: #9298a8;
+    padding: 30px 10px;
+    font-size: 14px;
+}
+
+/* Footer */
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #687087;
+    font-size: 14px;
+}
+
+/* Responsive Design */
+
+@media (max-width: 800px) {
+    .tracker-content {
+        grid-template-columns: 1fr;
+    }
+
+    .tracker-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .tracker-section {
+        margin: 20px 15px 50px;
+        padding: 25px 18px;
+    }
+}
+
+@media (max-width: 700px) {
+    header {
+        padding: 20px 5%;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .hero h1 {
+        font-size: 30px;
+    }
+
+    .upload-section {
+        margin: 20px 15px 50px;
+        padding: 25px 18px;
+    }
+
+    nav a {
+        margin-left: 10px;
+        font-size: 13px;
+    }
+}
