@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "https://formpilotai-p6wj.onrender.com";
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message?.type === "GET_PROFILE") {
