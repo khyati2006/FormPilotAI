@@ -2,5 +2,5 @@ fastapi==0.165.2
 uvicorn==0.56.0
 pydantic==2.14.4
 PyMuPDF==2.2
-sentence-transformers==6.3.0
+fastembed==0.7.4
 python-multipart==0.0.34
