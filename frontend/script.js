@@ -313,7 +313,7 @@ function displayEditableProfile() {
 
     resultDiv.appendChild(saveButton);
     resultDiv.hidden = false;
-});
+}
 
 
 // ---------------- SAVE PROFILE ----------------
