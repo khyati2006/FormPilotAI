@@ -169,7 +169,6 @@ def signup(request: SignupRequest):
 
     user_id = cursor.lastrowid
 
-    # Assign existing records to the first account created.
     if user_count == 0:
         connection.execute(
             "UPDATE profiles SET user_id = ? WHERE user_id IS NULL",
@@ -500,7 +499,8 @@ async def upload_resume(
             "message": "Resume uploaded and processed successfully!"
         }
 
-    except Exception:
+    except Exception as e:
+        print("PDF PROCESSING ERROR:", repr(e))
         raise HTTPException(
             status_code=400,
             detail="Unable to process this PDF."
@@ -684,7 +684,7 @@ def update_application(
         application.status,
         application.applied_date,
         application.notes,
-        application_id,
+        application.application_id if hasattr(application, "application_id") else application_id,
         current_user["id"]
     ))
 
