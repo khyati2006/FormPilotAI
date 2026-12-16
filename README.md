@@ -1,46 +1,46 @@
-# FormPilotAI
+# FormPilotAI 🚀
+### Smart Resume-Based Application Form Filling Assistant
 
-**Smart Resume-Based Application Form Filling Assistant**
+FormPilotAI is an AI-powered application designed to simplify internship and placement applications. It extracts information from students' resumes, intelligently matches application form fields, and automatically fills them using their saved profiles.
 
-FormPilotAI is a browser extension-based application designed to simplify internship and placement applications by automatically detecting form fields and filling them using information extracted from a student's resume and saved profile.
+The project combines AI-based field matching, resume parsing, secure user authentication, and a Chrome browser extension to reduce repetitive manual data entry.
 
-Users can review the filled information and manually submit their applications.
+## 🌐 Try FormPilotAI
 
-## Features
+**Live Website:** https://formpilotai-frontend.onrender.com
 
-- **Resume Upload:** Upload a PDF resume and extract relevant information.
-- **Profile Management:** Save, retrieve, and update student profile details.
-- **Smart Field Matching:** Match application form labels with profile fields using direct, keyword, and semantic matching.
-- **Semantic Matching:** Uses Sentence Transformers (`all-MiniLM-L6-v2`) to identify fields with different wording.
+**GitHub Repository:** https://github.com/khyati2006/FormPilotAI
+
+Create an account, upload your resume, save your profile, and start using FormPilotAI.
+
+## ✨ Features
+
+- **User Authentication:** Secure registration and login using JWT authentication and password hashing.
+- **Multi-Account Support:** Individual accounts with separate profiles and user-specific data.
+- **Resume Parsing:** Upload PDF resumes and automatically extract relevant information.
+- **Profile Management:** Save, retrieve, and update personal and academic information.
+- **Intelligent Field Matching:** Match application form questions using direct, keyword-based, and semantic matching.
+- **Semantic Matching:** Uses Sentence Transformers (`all-MiniLM-L6-v2`) and cosine similarity to identify fields with different wording.
 - **Automatic Form Filling:** Fill detected application fields using saved profile information.
-- **Confidence Display:** Display matching methods and confidence scores.
-- **Missing Information Detection:** Identify fields that have no matching profile information.
+- **Confidence Display:** View matching methods and confidence scores.
+- **Missing Information Detection:** Identify fields for which no matching profile information is available.
 - **Application Tracker:** Add, edit, delete, and track applications using Applied, Pending, and Completed statuses.
-- **Automatic Application Date:** Set the current date when adding an application.
 
-## Technology Stack
+## 🛠️ Technology Stack
 
-**Frontend**
-- HTML
-- CSS
-- JavaScript
+| Component | Technologies |
+|---|---|
+| Frontend | HTML, CSS, JavaScript |
+| Backend | Python, FastAPI, Uvicorn |
+| Database | SQLite |
+| Authentication | JWT, Argon2 password hashing |
+| Machine Learning | Sentence Transformers, all-MiniLM-L6-v2 |
+| Matching | Cosine Similarity |
+| Browser Extension | JavaScript, Chrome Extension Manifest V3 |
+| Deployment | Render |
+| Version Control | Git, GitHub |
 
-**Backend**
-- Python
-- FastAPI
-- Uvicorn
-- SQLite
-
-**Machine Learning**
-- Sentence Transformers
-- all-MiniLM-L6-v2
-- Cosine Similarity
-
-**Browser Extension**
-- Chrome Extension Manifest V3
-- JavaScript
-
-## Project Structure
+## 📂 Project Structure
 
 ```text
 FormPilotAI/
@@ -48,127 +48,92 @@ FormPilotAI/
 ├── backend/
 │   ├── main.py
 │   ├── database.py
-│   ├── semantic_matcher.py
-│   └── formpilot.db
-│
-├── extension/
-│   ├── manifest.json
-│   ├── background.js
-│   ├── content.js
-│   └── test-form.html
+│   └── semantic_matcher.py
 │
 ├── frontend/
 │   ├── index.html
 │   ├── script.js
 │   └── style.css
 │
-├── venv/
+├── extension/
+│   ├── manifest.json
+│   ├── background.js
+│   ├── content.js
+│   ├── popup.html
+│   └── popup.js
+│
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## Installation and Setup
+## 🚀 How to Use FormPilotAI
 
-### 1. Clone the Repository
+### 1. Create an Account
+Visit the live website and register using your email and password.
 
-```bash
-git clone <repository-url>
-cd FormPilotAI
-```
+### 2. Upload Your Resume
+Upload your resume in PDF format.
 
-### 2. Create a Virtual Environment
+### 3. Create Your Profile
+Review the extracted information and save your profile.
 
-```bash
-python -m venv venv
-```
+### 4. Install the Chrome Extension
+1. Visit the [FormPilotAI GitHub repository](https://github.com/khyati2006/FormPilotAI).
+2. Click **Code → Download ZIP**.
+3. Extract the downloaded ZIP file.
+4. Open `chrome://extensions/` in Google Chrome.
+5. Enable **Developer Mode**.
+6. Click **Load unpacked**.
+7. Select the `extension` folder from the extracted project.
 
-### 3. Activate the Virtual Environment
+### 5. Log In to the Extension
+Open the FormPilotAI extension and log in using your account credentials.
 
-Windows PowerShell:
+### 6. Fill Application Forms
+Visit a supported internship or placement application website. The extension detects form fields, matches them with your saved profile, and fills the available information.
 
-```powershell
-.\venv\Scripts\Activate.ps1
-```
+### 7. Review and Submit
+Review the automatically filled information and manually submit your application.
 
-### 4. Install Dependencies
+## ⚙️ How It Works
 
-```bash
-pip install -r requirements.txt
-```
+1. User registers or logs in.
+2. Resume is uploaded and parsed.
+3. Extracted information is saved in an individual user profile.
+4. Browser extension detects application form fields.
+5. Field matching identifies corresponding profile information.
+6. Matching results and missing information are displayed.
+7. Available fields are automatically filled.
+8. User reviews and manually submits the application.
+9. Applications can be monitored through the Application Tracker.
 
-### 5. Start the Backend
+## 🧪 Testing
 
-Navigate to the backend folder:
-
-```bash
-cd backend
-```
-
-Start the FastAPI server:
-
-```bash
-uvicorn main:app --reload
-```
-
-Backend URL:
-
-```text
-http://127.0.0.1:8000
-```
-
-API documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-### 6. Open the Frontend
-
-Open `frontend/index.html` in your browser.
-
-### 7. Load the Chrome Extension
-
-1. Open `chrome://extensions/`.
-2. Enable Developer Mode.
-3. Click **Load unpacked**.
-4. Select the `extension` folder.
-5. Ensure FormPilotAI is enabled.
-
-## How It Works
-
-1. Upload a resume PDF through the frontend.
-2. Extract relevant student information.
-3. Retrieve previously saved profile information to fill missing details.
-4. Detect application form fields through the browser extension.
-5. Match field labels with saved profile information.
-6. Display matching results and missing information.
-7. Autofill the available fields.
-8. Review the filled information and manually submit the application.
-9. Track application progress through the Application Tracker.
-
-## Testing
-
-The application was tested using:
+FormPilotAI has been tested with:
 - Internshala
 - AICTE National Internship Portal
 - Unstop
+- Custom test application forms
 
-Some website-specific limitations remain, including unsupported dropdown autofill on AICTE and the floating button not appearing on Unstop.
+User authentication, independent profiles, resume uploads, profile persistence, field matching, and automatic form filling have also been tested.
 
-## Important Notes
+Website-specific compatibility may vary depending on the structure and type of application forms.
+
+## 🔐 Important Notes
 
 - FormPilotAI does not automatically submit applications.
-- Users remain in control and must review and submit forms themselves.
-- The backend currently runs locally on the user's computer.
-- The project uses a local SQLite database.
+- Users remain in control of reviewing and submitting their applications.
+- Each registered user has an independent profile.
+- The Chrome extension requires a separate login.
+- Resume information is processed by the deployed backend.
 
-## Future Scope
+## 🔮 Future Scope
 
-- Improve compatibility with different application websites.
-- Expand support for complex form elements and dropdowns.
-- Improve resume information extraction and field matching.
-- Enhance application tracking capabilities.
+- Expand compatibility with more application websites.
+- Improve support for complex form elements and dropdowns.
+- Enhance resume parsing and semantic field matching.
+- Introduce additional application tracking features.
 
 ---
 
