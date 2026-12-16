@@ -112,21 +112,22 @@ def get_current_user(
             SECRET_KEY,
             algorithms=[ALGORITHM]
         )
-
         user_id = int(payload["sub"])
 
-    except (jwt.InvalidTokenError, KeyError, ValueError):
+    except (jwt.InvalidTokenError, KeyError, ValueError, TypeError):
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired login. Please log in again."
         )
 
     connection = get_connection()
-    user = connection.execute(
-        "SELECT id, email FROM users WHERE id = ?",
-        (user_id,)
-    ).fetchone()
-    connection.close()
+    try:
+        user = connection.execute(
+            "SELECT id, email FROM users WHERE id = ?",
+            (user_id,)
+        ).fetchone()
+    finally:
+        connection.close()
 
     if not user:
         raise HTTPException(status_code=401, detail="User not found.")
@@ -146,41 +147,43 @@ def signup(request: SignupRequest):
 
     connection = get_connection()
 
-    existing = connection.execute(
-        "SELECT id FROM users WHERE email = ?",
-        (email,)
-    ).fetchone()
+    try:
+        existing = connection.execute(
+            "SELECT id FROM users WHERE email = ?",
+            (email,)
+        ).fetchone()
 
-    if existing:
+        if existing:
+            raise HTTPException(
+                status_code=409,
+                detail="An account with this email already exists."
+            )
+
+        user_count = connection.execute(
+            "SELECT COUNT(*) AS total FROM users"
+        ).fetchone()["total"]
+
+        cursor = connection.execute(
+            "INSERT INTO users (email, password_hash) VALUES (?, ?)",
+            (email, password_hash.hash(request.password))
+        )
+
+        user_id = cursor.lastrowid
+
+        if user_count == 0:
+            connection.execute(
+                "UPDATE profiles SET user_id = ? WHERE user_id IS NULL",
+                (user_id,)
+            )
+            connection.execute(
+                "UPDATE applications SET user_id = ? WHERE user_id IS NULL",
+                (user_id,)
+            )
+
+        connection.commit()
+
+    finally:
         connection.close()
-        raise HTTPException(
-            status_code=409,
-            detail="An account with this email already exists."
-        )
-
-    user_count = connection.execute(
-        "SELECT COUNT(*) AS total FROM users"
-    ).fetchone()["total"]
-
-    cursor = connection.execute(
-        "INSERT INTO users (email, password_hash) VALUES (?, ?)",
-        (email, password_hash.hash(request.password))
-    )
-
-    user_id = cursor.lastrowid
-
-    if user_count == 0:
-        connection.execute(
-            "UPDATE profiles SET user_id = ? WHERE user_id IS NULL",
-            (user_id,)
-        )
-        connection.execute(
-            "UPDATE applications SET user_id = ? WHERE user_id IS NULL",
-            (user_id,)
-        )
-
-    connection.commit()
-    connection.close()
 
     return {
         "message": "Account created successfully!",
@@ -194,11 +197,13 @@ def login(request: LoginRequest):
     email = str(request.email).strip().lower()
 
     connection = get_connection()
-    user = connection.execute(
-        "SELECT * FROM users WHERE email = ?",
-        (email,)
-    ).fetchone()
-    connection.close()
+    try:
+        user = connection.execute(
+            "SELECT * FROM users WHERE email = ?",
+            (email,)
+        ).fetchone()
+    finally:
+        connection.close()
 
     if not user or not password_hash.verify(
         request.password,
@@ -355,7 +360,9 @@ def extract_graduation_year(text):
         match = re.search(pattern, text, re.IGNORECASE)
 
         if match:
-            return match.group(2) or match.group(1)
+            if match.lastindex and match.lastindex >= 2 and match.group(2):
+                return match.group(2)
+            return match.group(1)
 
     return ""
 
@@ -461,14 +468,33 @@ async def upload_resume(
 
     contents = await file.read()
 
+    if not contents:
+        raise HTTPException(status_code=400, detail="The uploaded PDF is empty.")
+
+    if not contents.startswith(b"%PDF-"):
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded file is not a valid PDF."
+        )
+
+    pdf = None
+
     try:
         pdf = fitz.open(stream=contents, filetype="pdf")
-        extracted_text = ""
 
-        for page in pdf:
-            extracted_text += page.get_text() + "\n"
+        if pdf.is_encrypted:
+            raise HTTPException(
+                status_code=400,
+                detail="This PDF is password-protected. Please upload an unlocked PDF."
+            )
 
-        pdf.close()
+        extracted_text = "\n".join(page.get_text() for page in pdf)
+
+        if not extracted_text.strip():
+            raise HTTPException(
+                status_code=400,
+                detail="No selectable text found. Please upload a text-based PDF."
+            )
 
         name = extract_name(extracted_text)
         education = extract_section(extracted_text, "education")
@@ -499,12 +525,19 @@ async def upload_resume(
             "message": "Resume uploaded and processed successfully!"
         }
 
+    except HTTPException:
+        raise
+
     except Exception as e:
         print("PDF PROCESSING ERROR:", repr(e))
         raise HTTPException(
             status_code=400,
-            detail="Unable to process this PDF."
+            detail="Unable to process this PDF. Please try another text-based PDF."
         )
+
+    finally:
+        if pdf is not None:
+            pdf.close()
 
 
 # ---------------- PROFILE APIs ----------------
@@ -516,27 +549,29 @@ def save_profile(
 ):
     connection = get_connection()
 
-    connection.execute("""
-        INSERT INTO profiles (
-            user_id, name, first_name, last_name, email, phone, linkedin,
-            current_city, state, country, education, college, stream,
-            skills, projects, experience, positions_of_responsibility,
-            graduation_year, gender, user_type
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        current_user["id"],
-        profile.name, profile.first_name, profile.last_name,
-        profile.email, profile.phone, profile.linkedin,
-        profile.current_city, profile.state, profile.country,
-        profile.education, profile.college, profile.stream,
-        profile.skills, profile.projects, profile.experience,
-        profile.positions_of_responsibility, profile.graduation_year,
-        profile.gender, profile.user_type
-    ))
+    try:
+        connection.execute("""
+            INSERT INTO profiles (
+                user_id, name, first_name, last_name, email, phone, linkedin,
+                current_city, state, country, education, college, stream,
+                skills, projects, experience, positions_of_responsibility,
+                graduation_year, gender, user_type
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            current_user["id"],
+            profile.name, profile.first_name, profile.last_name,
+            profile.email, profile.phone, profile.linkedin,
+            profile.current_city, profile.state, profile.country,
+            profile.education, profile.college, profile.stream,
+            profile.skills, profile.projects, profile.experience,
+            profile.positions_of_responsibility, profile.graduation_year,
+            profile.gender, profile.user_type
+        ))
 
-    connection.commit()
-    connection.close()
+        connection.commit()
+    finally:
+        connection.close()
 
     return {"message": "Profile saved successfully!"}
 
@@ -545,12 +580,13 @@ def save_profile(
 def get_profiles(current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
-    rows = connection.execute(
-        "SELECT * FROM profiles WHERE user_id = ? ORDER BY id DESC",
-        (current_user["id"],)
-    ).fetchall()
-
-    connection.close()
+    try:
+        rows = connection.execute(
+            "SELECT * FROM profiles WHERE user_id = ? ORDER BY id DESC",
+            (current_user["id"],)
+        ).fetchall()
+    finally:
+        connection.close()
 
     return [dict(row) for row in rows]
 
@@ -563,30 +599,32 @@ def update_profile(
 ):
     connection = get_connection()
 
-    cursor = connection.execute("""
-        UPDATE profiles
-        SET name = ?, first_name = ?, last_name = ?,
-            email = ?, phone = ?, linkedin = ?,
-            current_city = ?, state = ?, country = ?,
-            education = ?, college = ?, stream = ?,
-            skills = ?, projects = ?, experience = ?,
-            positions_of_responsibility = ?,
-            graduation_year = ?, gender = ?, user_type = ?,
-            updated_at = CURRENT_TIMESTAMP
-        WHERE id = ? AND user_id = ?
-    """, (
-        profile.name, profile.first_name, profile.last_name,
-        profile.email, profile.phone, profile.linkedin,
-        profile.current_city, profile.state, profile.country,
-        profile.education, profile.college, profile.stream,
-        profile.skills, profile.projects, profile.experience,
-        profile.positions_of_responsibility,
-        profile.graduation_year, profile.gender, profile.user_type,
-        profile_id, current_user["id"]
-    ))
+    try:
+        cursor = connection.execute("""
+            UPDATE profiles
+            SET name = ?, first_name = ?, last_name = ?,
+                email = ?, phone = ?, linkedin = ?,
+                current_city = ?, state = ?, country = ?,
+                education = ?, college = ?, stream = ?,
+                skills = ?, projects = ?, experience = ?,
+                positions_of_responsibility = ?,
+                graduation_year = ?, gender = ?, user_type = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND user_id = ?
+        """, (
+            profile.name, profile.first_name, profile.last_name,
+            profile.email, profile.phone, profile.linkedin,
+            profile.current_city, profile.state, profile.country,
+            profile.education, profile.college, profile.stream,
+            profile.skills, profile.projects, profile.experience,
+            profile.positions_of_responsibility,
+            profile.graduation_year, profile.gender, profile.user_type,
+            profile_id, current_user["id"]
+        ))
 
-    connection.commit()
-    connection.close()
+        connection.commit()
+    finally:
+        connection.close()
 
     if cursor.rowcount == 0:
         raise HTTPException(status_code=404, detail="Profile not found.")
@@ -612,26 +650,27 @@ def create_application(
 
     connection = get_connection()
 
-    cursor = connection.execute("""
-        INSERT INTO applications (
-            user_id, company_name, job_role, application_link,
-            status, applied_date, notes
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-    """, (
-        current_user["id"],
-        application.company_name,
-        application.job_role,
-        application.application_link,
-        application.status,
-        application.applied_date,
-        application.notes
-    ))
+    try:
+        cursor = connection.execute("""
+            INSERT INTO applications (
+                user_id, company_name, job_role, application_link,
+                status, applied_date, notes
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (
+            current_user["id"],
+            application.company_name,
+            application.job_role,
+            application.application_link,
+            application.status,
+            application.applied_date,
+            application.notes
+        ))
 
-    application_id = cursor.lastrowid
-
-    connection.commit()
-    connection.close()
+        application_id = cursor.lastrowid
+        connection.commit()
+    finally:
+        connection.close()
 
     return {
         "message": "Application added successfully!",
@@ -643,13 +682,14 @@ def create_application(
 def get_applications(current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
-    rows = connection.execute("""
-        SELECT * FROM applications
-        WHERE user_id = ?
-        ORDER BY id DESC
-    """, (current_user["id"],)).fetchall()
-
-    connection.close()
+    try:
+        rows = connection.execute("""
+            SELECT * FROM applications
+            WHERE user_id = ?
+            ORDER BY id DESC
+        """, (current_user["id"],)).fetchall()
+    finally:
+        connection.close()
 
     return [dict(row) for row in rows]
 
@@ -671,25 +711,27 @@ def update_application(
 
     connection = get_connection()
 
-    cursor = connection.execute("""
-        UPDATE applications
-        SET company_name = ?, job_role = ?, application_link = ?,
-            status = ?, applied_date = ?, notes = ?,
-            updated_at = CURRENT_TIMESTAMP
-        WHERE id = ? AND user_id = ?
-    """, (
-        application.company_name,
-        application.job_role,
-        application.application_link,
-        application.status,
-        application.applied_date,
-        application.notes,
-        application.application_id if hasattr(application, "application_id") else application_id,
-        current_user["id"]
-    ))
+    try:
+        cursor = connection.execute("""
+            UPDATE applications
+            SET company_name = ?, job_role = ?, application_link = ?,
+                status = ?, applied_date = ?, notes = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND user_id = ?
+        """, (
+            application.company_name,
+            application.job_role,
+            application.application_link,
+            application.status,
+            application.applied_date,
+            application.notes,
+            application_id,
+            current_user["id"]
+        ))
 
-    connection.commit()
-    connection.close()
+        connection.commit()
+    finally:
+        connection.close()
 
     if cursor.rowcount == 0:
         raise HTTPException(status_code=404, detail="Application not found.")
@@ -704,13 +746,15 @@ def delete_application(
 ):
     connection = get_connection()
 
-    cursor = connection.execute("""
-        DELETE FROM applications
-        WHERE id = ? AND user_id = ?
-    """, (application_id, current_user["id"]))
+    try:
+        cursor = connection.execute("""
+            DELETE FROM applications
+            WHERE id = ? AND user_id = ?
+        """, (application_id, current_user["id"]))
 
-    connection.commit()
-    connection.close()
+        connection.commit()
+    finally:
+        connection.close()
 
     if cursor.rowcount == 0:
         raise HTTPException(status_code=404, detail="Application not found.")
