@@ -138,3 +138,15 @@ Website-specific compatibility may vary depending on the structure and type of a
 ---
 
 **FormPilotAI – Making internship and placement applications easier.**
+## Download Chrome Extension
+
+[Download FormPilotAI Chrome Extension v1.0.0](https://github.com/khyati2006/FormPilotAI/releases/tag/v1.0.0)
+
+### Installation
+1. Download the ZIP file from the release page.
+2. Extract the ZIP file.
+3. Open Chrome and visit chrome://extensions.
+4. Enable **Developer mode**.
+5. Click **Load unpacked**.
+6. Select the extracted extension folder.
+
