@@ -1,5 +1,4 @@
-
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "https://formpilotai-backend.onrender.com";
 const CONFIDENCE_THRESHOLD = 0.60;
 
 let savedProfile = null;
@@ -11,21 +10,7 @@ const fieldAliases = {
     linkedin: ["linkedin profile link", "linkedin url", "linkedin profile", "linkedin"],
     college: ["college name", "college", "university name", "university", "institution", "school name"],
     stream: ["field of study", "area of study", "academic stream", "stream", "branch", "specialization", "specialisation", "major", "discipline"],
-
-    current_city: [
-        "current city",
-        "city of residence",
-        "present city",
-        "city district",
-        "city or district",
-        "city / district",
-        "district name",
-        "district",
-        "city",
-        "current location",
-        "place of residence"
-    ],
-
+    current_city: ["current city", "city of residence", "present city", "city district", "city or district", "city / district", "district name", "district", "city", "current location", "place of residence"],
     state: ["state", "state of residence", "current state", "province"],
     country: ["country", "country of residence", "current country"],
     gender: ["gender", "sex"],
@@ -43,18 +28,7 @@ const keywordRules = {
     linkedin: ["linkedin profile", "linkedin link"],
     college: ["where are you studying", "educational institution", "college or university", "which institution", "name of your college"],
     stream: ["which branch", "your branch", "course specialization", "field of study"],
-
-    current_city: [
-        "current city",
-        "current location",
-        "where do you live",
-        "which city",
-        "city district",
-        "city or district",
-        "which district",
-        "district name"
-    ],
-
+    current_city: ["current city", "current location", "where do you live", "which city", "city district", "city or district", "which district", "district name"],
     state: ["which state", "state you live", "state of residence"],
     country: ["which country", "country you live", "country of residence"],
     gender: ["select your gender", "what is your gender"],
@@ -77,6 +51,8 @@ function isMiddleNameLabel(label) {
     return /\bmiddle\s+name\b/.test(normalizeLabel(label));
 }
 
+// FIX: aria-hidden is not a visual visibility rule.
+// Elements with aria-hidden can still be visibly displayed.
 function isVisible(element) {
     if (!element || !element.isConnected) return false;
 
@@ -89,8 +65,7 @@ function isVisible(element) {
             style.display === "none" ||
             style.visibility === "hidden" ||
             style.visibility === "collapse" ||
-            current.hidden ||
-            current.getAttribute("aria-hidden") === "true"
+            current.hidden
         ) return false;
 
         current = current.parentElement;
@@ -107,10 +82,7 @@ function matchField(label) {
         /salary|annual ctc|current ctc|expected ctc|last test|last exam|test cleared|exam cleared/.test(normalizedLabel)
     ) return null;
 
-    // Check City / District before generic city matching.
-    if (
-        /\b(city district|city or district|district|district name|which district)\b/.test(normalizedLabel)
-    ) {
+    if (/\b(city district|city or district|district|district name|which district)\b/.test(normalizedLabel)) {
         return { field: "current_city", method: "Direct match (V1)" };
     }
 
@@ -123,7 +95,6 @@ function matchField(label) {
     for (const field of priorityFields) {
         if (fieldAliases[field]?.some(alias => {
             const normalizedAlias = normalizeLabel(alias);
-
             return normalizedLabel === normalizedAlias ||
                 normalizedLabel.includes(normalizedAlias);
         })) {
@@ -131,9 +102,7 @@ function matchField(label) {
         }
     }
 
-    if (
-        /\b(current city|current location|present city|city of residence|where do you live|which city)\b/.test(normalizedLabel)
-    ) {
+    if (/\b(current city|current location|present city|city of residence|where do you live|which city)\b/.test(normalizedLabel)) {
         return { field: "current_city", method: "Direct match (V1)" };
     }
 
@@ -174,7 +143,8 @@ async function semanticMatch(label) {
 
         const result = response.data;
 
-        if (!result.matched_profile_field || result.matched_profile_field === "No match found") {
+        if (!result || !result.matched_profile_field ||
+            result.matched_profile_field === "No match found") {
             return null;
         }
 
@@ -201,7 +171,6 @@ async function fetchSavedProfile() {
 
         console.log("FormPilotAI: Latest saved profile retrieved successfully.");
         return profile;
-
     } catch (error) {
         console.error("FormPilotAI: Profile retrieval failed:", error);
         return null;

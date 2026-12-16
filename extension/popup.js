@@ -22,7 +22,7 @@ chrome.storage.local.get("formpilot_token").then(({ formpilot_token }) => {
 });
 
 loginBtn.addEventListener("click", () => {
-    const email = emailInput.value.trim();
+    const email = emailInput.value.trim().toLowerCase();
     const password = passwordInput.value;
 
     if (!email || !password) {
